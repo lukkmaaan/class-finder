@@ -1,0 +1,123 @@
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&family=Inter:wght@300;400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=BBH+Hegarty&family=Roboto:ital,wght@0,100..900;1,100..900&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --font-jakarta: "Plus Jakarta Sans", sans-serif;
+  --font-inter: "Inter", sans-serif;
+  --font-hegarty: "BBH Hegarty", sans-serif;
+  --font-roboto: "Roboto", sans-serif;
+  --color-primary: #0f2e0d;
+  --color-primary-hover: #163201;
+  --color-primary-light: #1a4d14;
+  --color-accent: #2563eb;
+  --color-accent-hover: #1d4ed8;
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.07), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.08), 0 4px 6px -4px rgb(0 0 0 / 0.05);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.08), 0 8px 10px -6px rgb(0 0 0 / 0.04);
+  --radius-card: 1rem;
+  --radius-input: 0.75rem;
+}
+
+@layer base {
+  html {
+    @apply font-jakarta text-slate-800 antialiased;
+    font-size: 16px;
+  }
+
+  h1 {
+    @apply text-[26px] sm:text-[32px] lg:text-[40px] font-bold tracking-tight text-slate-900;
+  }
+
+  h2 {
+    @apply text-[20px] sm:text-[24px] lg:text-[28px] font-semibold tracking-tight text-slate-900;
+  }
+
+  h3 {
+    @apply text-[17px] sm:text-[19px] lg:text-[21px] font-semibold text-slate-800;
+  }
+
+  p, span, div, li, label, td, th, small {
+    @apply text-[14px] sm:text-[15px] leading-relaxed text-slate-600;
+  }
+
+  input, textarea, button, a {
+    @apply text-[14px] sm:text-[15px];
+  }
+
+  .text-compact {
+    @apply text-xs sm:text-sm;
+  }
+
+  .input {
+    @apply w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 placeholder:text-slate-400 focus:ring-2 focus:ring-[#163201]/20 focus:border-[#163201] outline-none transition-all;
+  }
+
+  .btn-primary {
+    @apply bg-[#163201] hover:bg-[#1a4d14] text-white font-semibold py-3 px-6 rounded-xl transition-all duration-200 active:scale-[0.98] shadow-lg shadow-[#163201]/20;
+  }
+
+  .card-elevated {
+    @apply bg-white rounded-2xl border border-slate-100 shadow-lg shadow-slate-200/50;
+  }
+}
+
+/* Thin scrollbar */
+.no-scroll-arrows {
+  scrollbar-width: thin;
+  /* Firefox */
+}
+
+/* Chrome / Edge / Safari */
+.no-scroll-arrows::-webkit-scrollbar {
+  width: 6px;
+  /* thin width */
+}
+
+.no-scroll-arrows::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.no-scroll-arrows::-webkit-scrollbar-thumb {
+  background-color: rgba(0, 0, 0, 0.35);
+  border-radius: 9999px;
+}
+
+/* Hide scrollbar arrows */
+.no-scroll-arrows::-webkit-scrollbar-button {
+  display: none;
+}
+
+/* Events Swiper Styles */
+.events-swiper .swiper-pagination-bullet {
+  background: #cbd5e1 !important;
+  opacity: 1 !important;
+  width: 8px !important;
+  height: 8px !important;
+  margin: 0 4px !important;
+  transition: all 0.3s ease !important;
+}
+
+.events-swiper .swiper-pagination-bullet-active {
+  background: #163201 !important;
+  transform: scale(1.25) !important;
+  box-shadow: 0 0 0 2px rgba(22, 50, 1, 0.2);
+}
+
+/* Smooth focus rings */
+*:focus-visible {
+  @apply outline-none ring-2 ring-[#163201]/30 ring-offset-2;
+}
+
+/* Custom scrollbar for sidebar */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.5);
+  border-radius: 9999px;
+}
