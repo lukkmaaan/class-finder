@@ -31,6 +31,7 @@ export const useClassLocations = () => {
       departmentName: data.departmentName,
       className: data.className,
       academicYear: data.academicYear,
+      buildingLocation: data.buildingLocation ?? "",
       room: data.room,
       seatCapacity: data.seatCapacity ?? "",
     };

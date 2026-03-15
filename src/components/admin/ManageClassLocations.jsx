@@ -1,14 +1,24 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { FaPlus, FaTrash, FaEdit, FaMapMarkerAlt } from "react-icons/fa";
-import { useNavigate } from "react-router-dom";
 import { useClassLocations } from "../../hooks/useClassLocations";
-import { useDepartments } from "../../hooks/useDepartments";
+import { BUILDING_OPTIONS, useDepartments } from "../../hooks/useDepartments";
 
-const CLASS_OPTIONS = ["1st Year", "2nd Year", "3rd Year", "Final Year"];
-const YEAR_OPTIONS = ["2022 - 2023", "2023 - 2024", "2024 - 2025"];
+const YEAR_OPTIONS = ["1st Year", "2nd Year", "3rd Year", "Final Year"];
+const getDepartmentProgrammes = (department) => {
+  if (!department) return [];
+
+  if (Array.isArray(department.programs)) {
+    return department.programs.filter(Boolean);
+  }
+
+  if (Array.isArray(department.programmes)) {
+    return department.programmes.filter(Boolean);
+  }
+
+  return [];
+};
 
 const ManageClassLocations = () => {
-  const navigate = useNavigate();
   const { departments } = useDepartments();
   const { locations, addLocation, updateLocation, deleteLocation } = useClassLocations();
 
@@ -18,20 +28,32 @@ const ManageClassLocations = () => {
     departmentName: "",
     className: "",
     academicYear: "",
+    buildingLocation: "",
     room: "",
     seatCapacity: "",
   });
   const [editingId, setEditingId] = useState(null);
   const [editForm, setEditForm] = useState({ room: "", seatCapacity: "" });
 
+  const selectedDepartment = departments.find((department) => department.id === form.departmentId);
+  const programmeOptions = getDepartmentProgrammes(selectedDepartment);
+
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!form.departmentId || !form.className || !form.academicYear || !form.room.trim()) {
+    if (!form.departmentId || !form.className || !form.academicYear || !form.buildingLocation || !form.room.trim()) {
       alert("Please fill all fields");
       return;
     }
     addLocation(form);
-    setForm({ departmentId: "", departmentName: "", className: "", academicYear: "", room: "", seatCapacity: "" });
+    setForm({
+      departmentId: "",
+      departmentName: "",
+      className: "",
+      academicYear: "",
+      buildingLocation: "",
+      room: "",
+      seatCapacity: "",
+    });
     setShowForm(false);
   };
 
@@ -58,7 +80,13 @@ const ManageClassLocations = () => {
   const handleDeptChange = (e) => {
     const id = e.target.value;
     const dept = departments.find((d) => d.id === id);
-    setForm((prev) => ({ ...prev, departmentId: id, departmentName: dept?.name || "" }));
+    setForm((prev) => ({
+      ...prev,
+      departmentId: id,
+      departmentName: dept?.name || "",
+      className: "",
+      buildingLocation: dept?.buildingLocation || "",
+    }));
   };
 
   return (
@@ -70,7 +98,7 @@ const ManageClassLocations = () => {
             Class Locations
           </h1>
           <p className="text-gray-400 font-bold uppercase tracking-widest text-[9px] sm:text-xs md:text-[11px] lg:text-[10px]">
-            Map department, class & year to room numbers
+            Map department, programme and year to room numbers
           </p>
         </div>
         <button
@@ -86,7 +114,7 @@ const ManageClassLocations = () => {
           onSubmit={handleSubmit}
           className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-4"
         >
-          <h3 className="font-bold text-gray-800 text-sm">Add Class Location</h3>
+          <h3 className="font-bold text-gray-800 text-sm">Add Programme Location</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1">Department</label>
@@ -105,23 +133,29 @@ const ManageClassLocations = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Class</label>
+              <label className="block text-xs font-medium text-gray-600 mb-1">Programme</label>
               <select
                 value={form.className}
                 onChange={(e) => setForm((p) => ({ ...p, className: e.target.value }))}
                 className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
                 required
+                disabled={!form.departmentId}
               >
-                <option value="">Select class</option>
-                {CLASS_OPTIONS.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
+                <option value="">{form.departmentId ? "Select programme" : "Select department first"}</option>
+                {programmeOptions.map((programme, index) => (
+                  <option key={`${programme}-${index}`} value={programme}>
+                    {programme}
                   </option>
                 ))}
               </select>
+              {form.departmentId && programmeOptions.length === 0 && (
+                <p className="mt-1 text-xs text-amber-600">
+                  No programmes found for this department yet.
+                </p>
+              )}
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Academic Year</label>
+              <label className="block text-xs font-medium text-gray-600 mb-1">Year</label>
               <select
                 value={form.academicYear}
                 onChange={(e) => setForm((p) => ({ ...p, academicYear: e.target.value }))}
@@ -132,6 +166,22 @@ const ManageClassLocations = () => {
                 {YEAR_OPTIONS.map((y) => (
                   <option key={y} value={y}>
                     {y}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-600 mb-1">Building Location</label>
+              <select
+                value={form.buildingLocation}
+                onChange={(e) => setForm((p) => ({ ...p, buildingLocation: e.target.value }))}
+                className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                required
+              >
+                <option value="">Select building location</option>
+                {BUILDING_OPTIONS.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
                   </option>
                 ))}
               </select>
@@ -179,7 +229,7 @@ const ManageClassLocations = () => {
           <table className="w-full text-left min-w-[600px]">
             <thead className="bg-gray-50/50 border-b border-gray-100">
               <tr>
-                {["#", "Department", "Class", "Academic Year", "Room", "Seat Capacity", "Actions"].map((h, i) => (
+                {["#", "Department", "Programme", "Year", "Building", "Room", "Seat Capacity", "Actions"].map((h, i) => (
                   <th
                     key={i}
                     className="px-4 py-4 font-black text-gray-400 uppercase tracking-widest text-[10px] sm:text-[12px]"
@@ -192,8 +242,8 @@ const ManageClassLocations = () => {
             <tbody className="divide-y divide-gray-50">
               {locations.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-6 py-12 text-center text-gray-400 text-sm">
-                    No class locations yet. Add one to help students find their classrooms.
+                  <td colSpan={8} className="px-6 py-12 text-center text-gray-400 text-sm">
+                    No programme locations yet. Add one to help students find their classrooms.
                   </td>
                 </tr>
               ) : (
@@ -203,6 +253,7 @@ const ManageClassLocations = () => {
                     <td className="px-4 py-3 text-gray-800 font-bold text-sm">{loc.departmentName}</td>
                     <td className="px-4 py-3 text-gray-600 text-sm">{loc.className}</td>
                     <td className="px-4 py-3 text-gray-600 text-sm">{loc.academicYear}</td>
+                    <td className="px-4 py-3 text-gray-600 text-sm">{loc.buildingLocation || "-"}</td>
                     {editingId === loc.id ? (
                       <>
                         <td className="px-4 py-3">

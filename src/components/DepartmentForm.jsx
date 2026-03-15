@@ -1,8 +1,22 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FaChevronDown, FaMapMarkerAlt } from "react-icons/fa";
 import cs from "../assets/cs.webp";
 import { useDepartments } from "../hooks/useDepartments";
 import { useClassLocations } from "../hooks/useClassLocations";
+
+const getDepartmentProgrammes = (department) => {
+  if (!department) return [];
+
+  if (Array.isArray(department.programs)) {
+    return department.programs.filter(Boolean);
+  }
+
+  if (Array.isArray(department.programmes)) {
+    return department.programmes.filter(Boolean);
+  }
+
+  return [];
+};
 
 const DepartmentForm = () => {
   const { departments } = useDepartments();
@@ -20,6 +34,7 @@ const DepartmentForm = () => {
   const [expandedDept, setExpandedDept] = useState(null);
   const [isMobile, setIsMobile] = useState(false);
   const [findResult, setFindResult] = useState(null);
+  const selectedDepartment = adminDepartments.find((dept) => dept.name === department);
 
   const departmentOptions = adminDepartments.map((dept) => ({
     id: dept.id,
@@ -30,7 +45,7 @@ const DepartmentForm = () => {
     id: dept.id,
     name: `Dept of ${dept.name}`,
     icon: dept.image || cs,
-    programs: dept.programs,
+    programs: getDepartmentProgrammes(dept),
   }));
 
   const deptRef = useRef(null);
@@ -57,17 +72,16 @@ const DepartmentForm = () => {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  const classes = [
+  const programmeOptions = getDepartmentProgrammes(selectedDepartment).map((program, index) => ({
+    id: index + 1,
+    name: program,
+  }));
+
+  const years = [
     { id: 1, name: "1st Year" },
     { id: 2, name: "2nd Year" },
     { id: 3, name: "3rd Year" },
     { id: 4, name: "Final Year" },
-  ];
-
-  const academicYears = [
-    { id: 1, name: "2022 - 2023" },
-    { id: 2, name: "2023 - 2024" },
-    { id: 3, name: "2024 - 2025" },
   ];
 
   const toggleDropdown = (type) => {
@@ -80,12 +94,18 @@ const DepartmentForm = () => {
     e.preventDefault();
     setFindResult(null);
     if (!department || !className || !academicYear) {
-      setFindResult({ error: "Please select department, class, and academic year." });
+      setFindResult({ error: "Please select department, programme, and year." });
       return;
     }
     const loc = findLocation(department, className, academicYear);
     if (loc) {
-      setFindResult({ room: loc.room, department, className, academicYear });
+      setFindResult({
+        room: loc.room,
+        buildingLocation: loc.buildingLocation || "Not assigned",
+        department,
+        className,
+        academicYear,
+      });
     } else {
       setFindResult({
         error: "No room assigned yet for this combination. Contact your department admin.",
@@ -177,6 +197,8 @@ const DepartmentForm = () => {
                       key={item.id}
                       onClick={() => {
                         setDepartment(item.name);
+                        setClassName("");
+                        setAcademicYear("");
                         setDeptOpen(false);
                       }}
                       className="px-4 py-2.5 text-sm text-slate-700 cursor-pointer hover:bg-slate-50"
@@ -188,51 +210,61 @@ const DepartmentForm = () => {
               )}
             </div>
 
-            {/* Class Dropdown */}
+            {/* Programme Dropdown */}
             <div className="relative" ref={classRef}>
-              <label className="block text-sm font-medium text-slate-700 mb-1.5">Class</label>
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">Programme</label>
               <div
-                onClick={() => toggleDropdown("class")}
-                className="h-11 rounded-xl flex justify-between items-center border border-slate-200 px-4 cursor-pointer bg-slate-50 hover:bg-slate-100 transition-colors"
+                onClick={() => department && toggleDropdown("class")}
+                className={`h-11 rounded-xl flex justify-between items-center border border-slate-200 px-4 transition-colors ${
+                  department
+                    ? "cursor-pointer bg-slate-50 hover:bg-slate-100"
+                    : "cursor-not-allowed bg-slate-100"
+                }`}
               >
                 <p className={`text-sm ${className ? "text-slate-900" : "text-slate-500"}`}>
-                  {className || "Select class"}
+                  {className || (department ? "Select programme" : "Select department first")}
                 </p>
                 <FaChevronDown className="text-slate-500 text-sm" />
               </div>
               {classOpen && (
                 <ul className="absolute z-20 w-full bg-white border border-slate-200 rounded-xl max-h-48 overflow-y-auto mt-2 shadow-xl py-1">
-                  {classes.map((item) => (
-                    <li
-                      key={item.id}
-                      onClick={() => {
-                        setClassName(item.name);
-                        setClassOpen(false);
-                      }}
-                      className="px-4 py-2.5 text-sm text-slate-700 cursor-pointer hover:bg-slate-50"
-                    >
-                      {item.name}
+                  {programmeOptions.length > 0 ? (
+                    programmeOptions.map((item) => (
+                      <li
+                        key={item.id}
+                        onClick={() => {
+                          setClassName(item.name);
+                          setClassOpen(false);
+                        }}
+                        className="px-4 py-2.5 text-sm text-slate-700 cursor-pointer hover:bg-slate-50"
+                      >
+                        {item.name}
+                      </li>
+                    ))
+                  ) : (
+                    <li className="px-4 py-2.5 text-sm text-slate-400">
+                      No programmes available
                     </li>
-                  ))}
+                  )}
                 </ul>
               )}
             </div>
 
-            {/* Academic Year Dropdown */}
+            {/* Year Dropdown */}
             <div className="relative" ref={yearRef}>
-              <label className="block text-sm font-medium text-slate-700 mb-1.5">Academic Year</label>
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">Year</label>
               <div
                 onClick={() => toggleDropdown("year")}
                 className="h-11 rounded-xl flex justify-between items-center border border-slate-200 px-4 cursor-pointer bg-slate-50 hover:bg-slate-100 transition-colors"
               >
                 <p className={`text-sm ${academicYear ? "text-slate-900" : "text-slate-500"}`}>
-                  {academicYear || "Select academic year"}
+                  {academicYear || "Select year"}
                 </p>
                 <FaChevronDown className="text-slate-500 text-sm" />
               </div>
               {yearOpen && (
                 <ul className="absolute z-20 w-full bg-white border border-slate-200 rounded-xl max-h-48 overflow-y-auto mt-2 shadow-xl py-1">
-                  {academicYears.map((item) => (
+                  {years.map((item) => (
                     <li
                       key={item.id}
                       onClick={() => {
@@ -269,6 +301,9 @@ const DepartmentForm = () => {
                     <div>
                       <p className="font-semibold text-emerald-800 text-sm">Your classroom</p>
                       <p className="text-emerald-700 text-2xl font-bold font-mono mt-0.5">{findResult.room}</p>
+                      <p className="text-emerald-700 text-sm font-semibold mt-1">
+                        Building: {findResult.buildingLocation}
+                      </p>
                       <p className="text-emerald-600 text-xs mt-2">
                         {findResult.department} • {findResult.className} • {findResult.academicYear}
                       </p>
