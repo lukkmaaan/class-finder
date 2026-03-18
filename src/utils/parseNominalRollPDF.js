@@ -64,8 +64,9 @@ export function parseNominalRollText(text) {
     examDate = `${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
   }
 
-  // Find table rows - Reg.No format: alphanumeric like BLAXBCM054, BLAWBCM121
-  const regNoPattern = /^[A-Z]{2,5}[A-Z0-9]{5,15}$/;
+  // Find table rows - Reg.No must contain letters and digits, so plain names
+  // like "MOHAMMED" are never treated as register numbers.
+  const regNoPattern = /^(?=.*[A-Z])(?=.*\d)[A-Z0-9]{8,20}$/;
   const dobPattern = /\d{1,2}-\d{1,2}-\d{4}/;
 
   // Only skip a line if it looks like the actual header row (has Reg.No / Sl.No and column headers),
@@ -113,7 +114,7 @@ export function parseNominalRollText(text) {
     }
 
     // Alternative: whole line regex for "number RegNo Name DOB" (space or tab separated)
-    const lineMatch = line.match(/^\d+\s+([A-Za-z0-9]{8,20})\s+(.+?)(?:\s+\d{1,2}-\d{1,2}-\d{4})/);
+    const lineMatch = line.match(/^\d+\s+((?=.*\d)[A-Za-z0-9]{8,20})\s+(.+?)(?:\s+\d{1,2}-\d{1,2}-\d{4})/);
     if (lineMatch) {
       const regNo = lineMatch[1].toUpperCase();
       const name = lineMatch[2].trim();

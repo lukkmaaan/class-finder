@@ -9,6 +9,38 @@ import { Link } from "react-router-dom";
 import { parseNominalRollPDF } from "../../utils/parseNominalRollPDF";
 import { useDepartmentCodes } from "../../hooks/useDepartmentCodes";
 
+const REGISTER_NO_PATTERN = /^(?=.*[A-Z])(?=.*\d)[A-Z0-9/-]{8,20}$/;
+
+const extractRegisterNumber = (...values) => {
+    for (const value of values) {
+        const text = (value || "").toString().trim().toUpperCase();
+        if (!text) continue;
+
+        const directMatch = text.match(/\b(?=.*[A-Z])(?=.*\d)[A-Z0-9/-]{8,20}\b/);
+        if (directMatch) return directMatch[0];
+    }
+    return "";
+};
+
+const normalizeStudent = (student, fallbackPaper = "") => {
+    const registerNumber = extractRegisterNumber(
+        student?.registerNumber,
+        student?.regno,
+        student?.registerNo,
+        student?.name
+    );
+
+    const rawName = (student?.name || "").toString().trim();
+    const cleanName = registerNumber && rawName.toUpperCase() === registerNumber ? "" : rawName;
+
+    return {
+        registerNumber,
+        name: cleanName,
+        paper: student?.paper || fallbackPaper,
+        department: student?.department || "",
+    };
+};
+
 const AdminPDFUpload = () => {
     const { getDepartmentFromRegNo, parseRegNo } = useDepartmentCodes();
 
@@ -53,15 +85,27 @@ const AdminPDFUpload = () => {
     const parseCSV = (text) => {
         const lines = text.trim().split(/\r?\n/).filter((l) => l.trim());
         if (lines.length < 2) return [];
-        const header = lines[0].toLowerCase();
-        const regIdx = header.includes("regno") ? header.indexOf("regno") : header.includes("register") ? header.indexOf("register") : 0;
-        const nameIdx = header.includes("name") ? header.indexOf("name") : 1;
+
+        const headers = lines[0].split(/[,\t]/).map((c) => c.trim().toLowerCase());
+        const regIdx = headers.findIndex((h) => h.includes("regno") || h.includes("register"));
+        const nameIdx = headers.findIndex((h) => h.includes("name"));
+        const paperIdx = headers.findIndex((h) => h.includes("paper") || h.includes("subject"));
+
         const students = [];
         for (let i = 1; i < lines.length; i++) {
             const cols = lines[i].split(/[,\t]/).map((c) => c.trim());
-            const regno = cols[regIdx] || cols[0];
-            const name = cols[nameIdx] || cols[1] || "";
-            if (regno) students.push({ registerNumber: regno, name, paper: importMeta.paper });
+            const student = normalizeStudent(
+                {
+                    registerNumber: regIdx >= 0 ? cols[regIdx] : cols[0],
+                    name: nameIdx >= 0 ? cols[nameIdx] : cols[1] || "",
+                    paper: paperIdx >= 0 ? cols[paperIdx] : importMeta.paper,
+                },
+                importMeta.paper
+            );
+
+            if (REGISTER_NO_PATTERN.test(student.registerNumber)) {
+                students.push(student);
+            }
         }
         return students;
     };
@@ -70,11 +114,9 @@ const AdminPDFUpload = () => {
         try {
             const data = JSON.parse(text);
             const arr = Array.isArray(data) ? data : data.students || [];
-            return arr.map((s) => ({
-                registerNumber: s.regno || s.registerNumber || s.registerNo || "",
-                name: s.name || "",
-                paper: s.paper || importMeta.paper,
-            })).filter((s) => s.registerNumber);
+            return arr
+                .map((s) => normalizeStudent(s, importMeta.paper))
+                .filter((s) => REGISTER_NO_PATTERN.test(s.registerNumber));
         } catch {
             return [];
         }
@@ -83,11 +125,14 @@ const AdminPDFUpload = () => {
     const doImport = (students, meta) => {
         const m = meta || importMeta;
         const examKey = normalizeKey("", m.examName, m.scheme);
-        const studentsWithDept = students.map((s) => ({
-            ...s,
-            paper: s.paper || m.paper,
-            department: s.department ?? getDepartmentFromRegNo(s.registerNumber) ?? "",
-        }));
+        const studentsWithDept = students
+            .map((s) => normalizeStudent(s, m.paper))
+            .filter((s) => REGISTER_NO_PATTERN.test(s.registerNumber))
+            .map((s) => ({
+                ...s,
+                paper: s.paper || m.paper,
+                department: s.department || getDepartmentFromRegNo(s.registerNumber) || "",
+            }));
         setAllExamData((prev) => {
             const existing = prev[examKey] || {
                 collegeName: m.collegeName || "College",
