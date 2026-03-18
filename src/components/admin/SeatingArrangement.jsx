@@ -10,6 +10,12 @@ import {
 } from "react-icons/hi";
 import { FaChair, FaEdit } from "react-icons/fa";
 
+const getCleanRegisterNumber = (value) => {
+    const raw = (value || "").toString().trim().toUpperCase();
+    const match = raw.match(/[A-Z0-9/-]+/);
+    return match ? match[0] : raw;
+};
+
 const AVAILABLE_ROOMS = [
     "A-101", "A-102", "A-103", "A-104", "A-105",
     "B-201", "B-202", "B-203", "B-204", "B-205",
@@ -60,7 +66,8 @@ const SeatingArrangement = () => {
     const getRangesForStudents = (students) => {
         const groups = {};
         students.forEach((s) => {
-            const reg = s.registerNumber;
+            const reg = getCleanRegisterNumber(s.registerNumber);
+            if (!reg) return;
             const prefix = reg.substring(0, 7);
             if (!groups[prefix]) groups[prefix] = [];
             groups[prefix].push(reg);
@@ -89,7 +96,8 @@ const SeatingArrangement = () => {
     const getCondensedList = (students) => {
         const groups = {};
         students.forEach((s) => {
-            const reg = s.registerNumber;
+            const reg = getCleanRegisterNumber(s.registerNumber);
+            if (!reg) return;
             const prefix = reg.substring(0, 7);
             if (!groups[prefix]) groups[prefix] = [];
             groups[prefix].push(reg.substring(7)); // Store only the roll number
@@ -117,7 +125,7 @@ const SeatingArrangement = () => {
 
         const STUDENTS_PER_ROOM = 30;
         const sortedStudents = [...students].sort((a, b) =>
-            a.registerNumber.localeCompare(b.registerNumber)
+            getCleanRegisterNumber(a.registerNumber).localeCompare(getCleanRegisterNumber(b.registerNumber))
         );
 
         const arrangedData = [];
